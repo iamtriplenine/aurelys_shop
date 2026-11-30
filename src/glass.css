@@ -1,0 +1,86 @@
+/* Verre liquide : 100 % transparent, seuls les bords déforment le fond */
+:root {
+  --glass-border: color-mix(in srgb, var(--text) 22%, transparent);
+  --glass-outer: 24px;
+}
+
+.lg {
+  isolation: isolate;
+  box-shadow: 0 4px var(--glass-outer) rgba(0, 0, 0, 0.18);
+}
+
+.lg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  backdrop-filter: var(--lg-filter, none);
+  -webkit-backdrop-filter: var(--lg-filter, none);
+}
+
+/* ---------- Barre de recherche ---------- */
+.glass-search {
+  position: fixed;
+  top: calc(var(--header-h) + 14px);
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: min(560px, calc(100% - 28px));
+  height: 54px;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 22px;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: transparent;
+}
+
+.glass-search svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--text);
+  filter: drop-shadow(0 0 6px var(--bg));
+}
+
+.glass-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px; /* 16px minimum : évite le zoom automatique sur iPhone */
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 8px var(--bg), 0 0 14px var(--bg);
+}
+
+.glass-search input::placeholder {
+  color: var(--text);
+  opacity: 0.75;
+}
+
+.glass-search:focus-within {
+  border-color: var(--gold);
+}
+
+.empty {
+  text-align: center;
+  color: var(--text-soft);
+  margin: 32px 0 0;
+}
+
+/* TEXTE-NET-V1 : texte noir, sans halo blanc (barre de recherche + footer) */
+:root { --glass-text: #000; }
+:root[data-mode='dark'] { --glass-text: var(--text); }
+.glass-search.lg input { color: var(--glass-text); text-shadow: none; }
+.glass-search.lg input::placeholder { color: var(--glass-text); opacity: 0.7; }
+.glass-search.lg svg { color: var(--glass-text); filter: none; }
+.footer-card.lg { color: var(--glass-text); text-shadow: none; }
+.footer-card.lg .footer-brand p { color: var(--glass-text); opacity: 0.8; }

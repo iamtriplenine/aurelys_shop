@@ -1,0 +1,99 @@
+/* ==========================================================
+   BASES DU DESIGN — variables de couleurs
+   - Or : fixe, ne change jamais
+   - --accent : couleur choisie par la cliente (posée par theme.js)
+   - Mode clair : fond blanc / Mode sombre : fond noir
+   ========================================================== */
+
+:root {
+  /* Couleurs fixes */
+  --gold: #c9a24b;
+  --gold-light: #e6cd8c;
+  --gold-dark: #9c7a2c;
+
+  /* Couleur choisie (écrasée par theme.js) */
+  --accent: #c9a24b;
+  --on-accent: #1a1410;
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-line: color-mix(in srgb, var(--accent) 45%, transparent);
+
+  /* Mode clair (par défaut) */
+  --bg: #ffffff;
+  --bg-soft: #f7f4ee;
+  --surface: #ffffff;
+  --text: #15110d;
+  --text-soft: #6f665c;
+  --border: #e8e2d6;
+  --shadow: 0 10px 30px rgba(21, 17, 13, 0.08);
+
+  /* Typographie */
+  --font-body: 'Helvetica Neue', Arial, system-ui, sans-serif;
+  --font-title: 'Didot', 'Bodoni MT', 'Playfair Display', Georgia, serif;
+
+  /* Mesures */
+  --radius: 4px;
+  --header-h: 64px;
+  --maxw: 1280px;
+
+  color-scheme: light;
+}
+
+/* Mode sombre : le blanc devient noir */
+:root[data-mode='dark'] {
+  --bg: #05030f;
+  --bg-soft: #0c0919;
+  --surface: #0f0b1d;
+  --text: #f7f3ea;
+  --text-soft: #a69fb4;
+  --border: #221c33;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+  --gold: #d4af5a;
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  transition:
+    background 0.3s ease,
+    color 0.3s ease;
+}
+
+#root {
+  min-height: 100svh;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-title);
+  font-weight: 500;
+  margin: 0;
+}

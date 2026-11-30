@@ -1,0 +1,182 @@
+/* ---------- Footer en verre liquide ---------- */
+.site-footer {
+  position: relative;
+  overflow: hidden;
+  margin-top: 32px;
+  padding: 96px 20px 28px;
+  background: var(--bg-soft);
+  border-top: 1px solid var(--border);
+}
+
+/* Décor derrière le verre : c'est lui que les bords déforment */
+.footer-decor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.footer-glow {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 560px;
+  height: 560px;
+  margin: -280px 0 0 -280px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 45%, transparent), transparent 70%);
+}
+
+.footer-word {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 14%;
+  display: block;
+  text-align: center;
+  white-space: nowrap;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: clamp(70px, 17vw, 240px);
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 2px var(--gold);
+}
+
+.footer-card {
+  position: relative;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 48px 44px;
+  border: 1px solid var(--glass-border);
+  border-radius: 60px;
+  background: transparent;
+  text-shadow:
+    0 0 8px var(--bg),
+    0 0 14px var(--bg);
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1.2fr;
+  gap: 40px;
+}
+
+.footer-logo {
+  font-family: var(--font-title);
+  font-size: 34px;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+}
+
+.footer-brand p {
+  margin: 10px 0 20px;
+  max-width: 300px;
+  color: var(--text-soft);
+}
+
+.footer-socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.footer-socials a {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--glass-border);
+  border-radius: 50%;
+  transition:
+    border-color 0.2s,
+    color 0.2s,
+    transform 0.2s;
+}
+
+.footer-socials a:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+  transform: translateY(-2px);
+}
+
+.footer-socials svg,
+.footer-col svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.footer-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.footer-col h3 {
+  margin: 0 0 4px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.footer-col a:hover {
+  color: var(--gold);
+}
+
+.footer-col p {
+  margin: 0;
+}
+
+.footer-contact,
+.footer-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  word-break: break-word;
+}
+
+.footer-legal {
+  position: relative;
+  margin: 24px 0 0;
+  text-align: center;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--text-soft);
+}
+
+@media (max-width: 860px) {
+  .footer-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+  .footer-card {
+    padding: 36px 26px;
+    border-radius: 40px;
+  }
+}
+
+/* FOOTER-SANS-VERRE-V1 : plus de rectangle en verre, textes sous le mot AURELYS */
+.site-footer {
+  --word: clamp(70px, 17vw, 240px);
+  padding-top: calc(var(--word) + 72px);
+}
+.footer-word {
+  top: 40px;
+  font-size: var(--word);
+}
+.footer-card {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow: none;
+  padding: 0 24px;
+  color: var(--text);
+}
+.footer-brand p {
+  color: var(--text);
+  opacity: 0.8;
+}
