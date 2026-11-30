@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { COLORS, useTheme } from './theme.js'
-import { ADMIN_CODE, getProducts, getLocalProducts, getHero } from './api.js'
+import { checkAdmin, getCachedShop, getProducts } from './api.js'
 import GlassSearch from './GlassSearch.jsx'
 import Footer from './Footer.jsx'
 import ProductCard, { SkeletonCard } from './ProductCard.jsx'
@@ -85,36 +85,34 @@ function ColorPicker({ accent, setAccent }) {
 
 export default function App() {
   const { mode, accent, setAccent, toggleMode } = useTheme()
-  const [shop, setShop] = useState({ products: [], source: 'chargement' })
+  const [shop, setShop] = useState(() => getCachedShop() || { products: [], hero: '', source: 'chargement' })
   const [query, setQuery] = useState('')
-  const [local, setLocal] = useState([]) // produits ajoutés via le panel admin
-  const [hero, setHero] = useState('') // image d'accueil choisie dans le panel admin
   const [adminOpen, setAdminOpen] = useState(false)
   const [selected, setSelected] = useState(null) // robe ouverte en grand
   const [cart, setCart] = useState(loadCart)
   const [cartOpen, setCartOpen] = useState(false)
-  const all = [...local, ...shop.products]
+  const all = shop.products // produits enregistrés sur le serveur
+  const hero = shop.hero || '' // image d'accueil choisie dans le panel admin
   const visible = all.filter((p) => norm(p.nom).includes(norm(query.trim())))
 
-  const loadLocal = useCallback(async () => {
-    const [p, h] = await Promise.all([getLocalProducts(), getHero()])
-    setLocal(p)
-    setHero(h)
+  // Recharge la boutique depuis le serveur ; en cas d'erreur on garde ce qui est déjà affiché
+  const load = useCallback(async () => {
+    const r = await getProducts()
+    setShop((prev) => (r.source === 'erreur' && prev.source !== 'chargement' ? { ...prev, source: 'cache' } : r))
   }, [])
 
-  const onSearch = (v) => {
-    if (v.trim() === ADMIN_CODE) {
-      setQuery('')
-      window.scrollTo(0, 0)
-      setAdminOpen(true)
-      return
-    }
-    setQuery(v)
+  // Le code admin est vérifié par le serveur (touche Entrée dans la recherche)
+  const tryAdmin = async (code) => {
+    if (code.length < 4 || (await checkAdmin(code)) !== true) return false
+    setQuery('')
+    window.scrollTo(0, 0)
+    setAdminOpen(true)
+    return true
   }
 
   useEffect(() => {
-    loadLocal()
-  }, [loadLocal])
+    load()
+  }, [load])
 
   useEffect(() => {
     saveCart(cart)
@@ -131,21 +129,13 @@ export default function App() {
     track('visit')
   }, [])
 
-  useEffect(() => {
-    let alive = true
-    getProducts().then((r) => alive && setShop(r))
-    return () => {
-      alive = false
-    }
-  }, [])
-
   // Page admin : remplace tout le site
   if (adminOpen) {
     return (
       <AdminPanel
-        products={local}
+        products={all}
         hero={hero}
-        onChanged={loadLocal}
+        onChanged={load}
         onClose={() => {
           setAdminOpen(false)
           window.scrollTo(0, 0)
@@ -190,8 +180,9 @@ export default function App() {
 
       <GlassSearch
         value={query}
-        onChange={onSearch}
-        onSubmit={() => {
+        onChange={setQuery}
+        onSubmit={async () => {
+          if (visible.length === 0 && (await tryAdmin(query.trim()))) return
           if (query.trim().length > 1) track('search', { query: query.trim().slice(0, 60) })
           document.getElementById('catalogue')?.scrollIntoView({ behavior: 'smooth' })
         }}

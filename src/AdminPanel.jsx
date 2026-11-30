@@ -2,7 +2,7 @@ import { useState } from 'react'
 import Glass from './Glass.jsx'
 import { FEATURES } from './site.js'
 import { compressImage } from './store.js'
-import { formatPrice, saveLocalProduct, deleteLocalProduct, setHero } from './api.js'
+import { formatPrice, saveProduct, deleteProduct, setHero } from './api.js'
 import Stats from './Stats.jsx'
 import './glass.css'
 import './admin.css'
@@ -50,7 +50,7 @@ export default function AdminPanel({ products, hero, onChanged, onClose }) {
 
   const flash = (t) => {
     setMsg(t)
-    setTimeout(() => setMsg(''), 3000)
+    setTimeout(() => setMsg(''), 4500)
   }
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }))
 
@@ -64,16 +64,20 @@ export default function AdminPanel({ products, hero, onChanged, onClose }) {
       await setHero(await compressImage(file, 2200, 0.85))
       await onChanged()
       flash('Image d’accueil mise à jour ✓')
-    } catch {
-      flash('Image illisible, essayez une autre photo.')
+    } catch (err) {
+      flash(err?.message || 'Image illisible, essayez une autre photo.')
     }
     setBusy(false)
   }
 
   async function resetHero() {
-    await setHero(null)
-    await onChanged()
-    flash('Image par défaut rétablie')
+    try {
+      await setHero(null)
+      await onChanged()
+      flash('Image par défaut rétablie')
+    } catch (err) {
+      flash(err?.message || 'Échec, réessayez.')
+    }
   }
 
   /* ---------- Produit : photos, tailles, couleurs ---------- */
@@ -127,24 +131,31 @@ export default function AdminPanel({ products, hero, onChanged, onClose }) {
     setBusy(true)
     const product = {
       ...draft,
-      id: draft.id || `loc-${Date.now()}`,
       nom: draft.nom.trim(),
       prix,
       ancienPrix: Number(draft.ancienPrix) || 0,
       stock: draft.stock === '' ? null : Number(draft.stock),
     }
-    await saveLocalProduct(product)
-    await onChanged()
+    try {
+      await saveProduct(product)
+      await onChanged()
+      setDraft(null)
+      flash('Produit enregistré sur le serveur ✓')
+    } catch (err) {
+      flash(err?.message || 'Échec de l’enregistrement, réessayez.')
+    }
     setBusy(false)
-    setDraft(null)
-    flash('Produit enregistré ✓')
   }
 
   async function remove(p) {
     if (!window.confirm(`Supprimer « ${p.nom} » ?`)) return
-    await deleteLocalProduct(p.id)
-    await onChanged()
-    flash('Produit supprimé')
+    try {
+      await deleteProduct(p.id)
+      await onChanged()
+      flash('Produit supprimé')
+    } catch (err) {
+      flash(err?.message || 'Échec de la suppression, réessayez.')
+    }
   }
 
   return (
