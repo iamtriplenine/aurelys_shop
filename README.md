@@ -1,0 +1,1 @@
+# aurelys_shop
