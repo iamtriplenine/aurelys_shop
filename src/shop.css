@@ -328,15 +328,108 @@
   color: var(--gold);
 }
 
+/* Téléphone : fiche produit compacte, tout tient dans l'écran sans défiler */
 @media (max-width: 760px) {
   .pm {
-    grid-template-columns: 1fr;
-    gap: 18px;
-    padding: 16px;
-    border-radius: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 22px;
+    max-height: 96svh; /* si un téléphone est vraiment très petit, on peut quand même défiler */
+  }
+  .pm .sh-x {
+    top: 10px;
+    right: 10px;
+    width: 32px;
+    height: 32px;
+    font-size: 20px;
   }
   .pm-main {
-    aspect-ratio: 4 / 5;
+    aspect-ratio: auto;
+    height: clamp(160px, 34svh, 300px); /* la photo s'adapte à la hauteur de l'écran */
+    border-radius: 16px;
+  }
+  .pm-thumbs {
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .pm-thumbs button {
+    width: 38px;
+    height: 48px;
+    border-radius: 8px;
+  }
+  .pm-info {
+    gap: 7px;
+    padding-top: 0;
+  }
+  .pm-info small {
+    display: none;
+  }
+  .pm-info h2 {
+    font-size: 19px;
+    line-height: 1.15;
+  }
+  .pm-price b {
+    font-size: 17px;
+  }
+  .pm-desc {
+    font-size: 13px;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .pm-meta {
+    font-size: 12px;
+  }
+  .pm-block {
+    gap: 5px;
+  }
+  .pm-block > span,
+  .pm-meta span {
+    font-size: 10px;
+  }
+  .pm-chips,
+  .pm-colors {
+    gap: 6px;
+  }
+  .pm-chips button {
+    min-width: 38px;
+    padding: 6px 11px;
+    font-size: 12px;
+  }
+  .pm-colors button {
+    width: 24px;
+    height: 24px;
+  }
+  .pm-qty {
+    gap: 12px;
+  }
+  .pm-qty button {
+    width: 30px;
+    height: 30px;
+    font-size: 16px;
+  }
+  .pm-msg {
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+  /* boutons plus fins, côte à côte */
+  .pm-actions {
+    flex-direction: row;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .pm .sh-btn {
+    flex: 1;
+    min-height: 42px;
+    padding: 9px 8px;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+    text-align: center;
   }
 }
 
