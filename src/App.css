@@ -220,8 +220,12 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr)); /* minmax(0,…) : une carte ne peut plus élargir la colonne */
   gap: 28px;
+}
+
+.card {
+  min-width: 0;
 }
 
 .card .img {
@@ -237,6 +241,7 @@
 }
 
 .card h3 {
+  overflow-wrap: anywhere;
   margin-top: 12px;
   font-size: 13px;
   font-family: var(--font-body);
@@ -295,12 +300,15 @@
 /* ---------- Mobile ---------- */
 @media (max-width: 900px) {
   .grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr)); /* 2 produits par ligne */
     gap: 16px;
   }
 }
 
 @media (max-width: 640px) {
+  .section {
+    padding: 40px 14px;
+  }
   .header {
     grid-template-columns: auto 1fr;
     padding: 0 14px;

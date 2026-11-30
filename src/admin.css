@@ -383,6 +383,7 @@
 }
 .cdots {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-top: 8px;
 }
@@ -398,6 +399,7 @@
   outline-offset: 2px;
 }
 .card .sizes {
+  overflow-wrap: anywhere;
   margin: 6px 0 0;
   font-size: 11px;
   letter-spacing: 0.08em;

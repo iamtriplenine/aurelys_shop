@@ -60,6 +60,24 @@
 
 html {
   scroll-behavior: smooth;
+  touch-action: pan-x pan-y; /* défilement oui, pincement pour zoomer non */
+  -webkit-text-size-adjust: 100%;
+}
+
+/* jamais de défilement de gauche à droite */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+/* iPhone : un champ de moins de 16px fait zoomer la page à la saisie */
+@media (max-width: 900px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }
 
 body {

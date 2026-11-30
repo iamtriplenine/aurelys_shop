@@ -7,6 +7,9 @@ import App from './App.jsx'
 
 initTheme()
 
+// Pas de zoom au pincement (Safari iPhone ignore la balise viewport pour ça)
+document.addEventListener('gesturestart', (e) => e.preventDefault())
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <App />
