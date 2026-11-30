@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { COLORS, useTheme } from './theme.js'
+import { useCallback, useEffect, useState } from 'react'
+import { useTheme } from './theme.js'
+import Menu from './Menu.jsx'
 import { checkAdmin, getCachedShop, getProducts } from './api.js'
 import GlassSearch from './GlassSearch.jsx'
 import Footer from './Footer.jsx'
@@ -18,71 +19,6 @@ const norm = (t) =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
 
-const SunIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
-    <circle cx="12" cy="12" r="4" />
-    <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-  </svg>
-)
-
-const MoonIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
-  </svg>
-)
-
-function ColorPicker({ accent, setAccent }) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef(null)
-
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false)
-    }
-    const onKey = (e) => e.key === 'Escape' && setOpen(false)
-    document.addEventListener('pointerdown', onDown)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', onDown)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [open])
-
-  return (
-    <div className="picker-wrap" ref={ref}>
-      <button
-        type="button"
-        className="icon-btn"
-        aria-label="Changer la couleur du site"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-      >
-        <span className="dot" />
-      </button>
-      {open && (
-        <div className="picker" role="dialog" aria-label="Couleurs du site">
-          <p>Couleur du site</p>
-          <div className="swatches">
-            {COLORS.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                className="swatch"
-                title={c.name}
-                aria-label={c.name}
-                aria-pressed={accent === c.id}
-                style={{ background: c.hex }}
-                onClick={() => setAccent(c.id)}
-              />
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  )
-}
-
 export default function App() {
   const { mode, accent, setAccent, toggleMode } = useTheme()
   const [shop, setShop] = useState(() => getCachedShop() || { products: [], hero: '', source: 'chargement' })
@@ -91,6 +27,7 @@ export default function App() {
   const [selected, setSelected] = useState(null) // robe ouverte en grand
   const [cart, setCart] = useState(loadCart)
   const [cartOpen, setCartOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const all = shop.products // produits enregistrés sur le serveur
   const hero = shop.hero || '' // image d'accueil choisie dans le panel admin
   const visible = all.filter((p) => norm(p.nom).includes(norm(query.trim())))
@@ -156,24 +93,11 @@ export default function App() {
           Aurelys
         </a>
         <div className="tools">
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label={mode === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'}
-            onClick={toggleMode}
-          >
-            {mode === 'dark' ? <SunIcon /> : <MoonIcon />}
-          </button>
-          <ColorPicker accent={accent} setAccent={setAccent} />
-          <button
-            type="button"
-            className="cart"
-            onClick={() => {
-              track('cart_click')
-              setCartOpen(true)
-            }}
-          >
-            Panier ({cartCount(cart)})
+          <button type="button" className="burger" aria-label="Ouvrir le menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
+            <span />
+            <span />
+            <span />
+            {cartCount(cart) > 0 && <em className="burger-badge">{cartCount(cart)}</em>}
           </button>
         </div>
       </header>
@@ -249,6 +173,20 @@ export default function App() {
             setCart((c) => addItem(c, it))
             track('add_to_cart', { productId: it.id, productName: it.nom })
             setSelected(null)
+            setCartOpen(true)
+          }}
+        />
+      )}
+      {menuOpen && (
+        <Menu
+          mode={mode}
+          accent={accent}
+          setAccent={setAccent}
+          toggleMode={toggleMode}
+          count={cartCount(cart)}
+          onClose={() => setMenuOpen(false)}
+          onCart={() => {
+            track('cart_click')
             setCartOpen(true)
           }}
         />

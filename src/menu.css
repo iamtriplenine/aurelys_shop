@@ -1,0 +1,162 @@
+/* ---------- Bouton menu (burger) dans l'en-tête ---------- */
+.burger {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
+}
+.burger:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.burger span {
+  display: block;
+  width: 18px;
+  height: 1.6px;
+  border-radius: 2px;
+  background: currentColor;
+}
+.burger-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+/* ---------- Menu qui sort sur la droite ---------- */
+.mn-bg {
+  animation: mn-fade 0.22s ease-out;
+}
+.mn-bg.closing {
+  opacity: 0;
+  transition: opacity 0.22s ease-in;
+}
+.mn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(380px, 88vw);
+  height: 100%;
+  padding: 26px 24px calc(22px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  border-left: 1px solid var(--border);
+  color: var(--text);
+  animation: mn-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mn.closing {
+  transform: translateX(100%);
+  transition: transform 0.22s ease-in;
+}
+.mn-x {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: transparent;
+  font-size: 22px;
+  line-height: 1;
+}
+.mn-links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 46px;
+}
+.mn-links a {
+  font-family: var(--font-title);
+  font-size: 34px;
+  line-height: 1.25;
+}
+.mn-links a:hover {
+  color: var(--accent);
+}
+.mn-mid {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  margin-top: auto;
+  padding-top: 28px;
+}
+.mn-cart {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 15px 18px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: transparent;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.mn-cart b {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.mn-colors p {
+  margin: 0 0 12px;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+.mn-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+@keyframes mn-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes mn-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mn,
+  .mn-bg {
+    animation: none;
+  }
+}
