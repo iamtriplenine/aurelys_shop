@@ -242,6 +242,24 @@ void main(){
   gl_FragColor = vec4(c * a, a);
 }`
 
+// Photos d'accueil venant du serveur : chargées en mode « CORS » pour pouvoir être redessinées dans le décor du verre
+const heroImgs = new Map()
+function heroImage(src, onReady) {
+  let e = heroImgs.get(src)
+  if (!e) {
+    e = { img: new Image(), ok: false, cbs: new Set() }
+    e.img.crossOrigin = 'anonymous'
+    e.img.onload = () => {
+      e.ok = true
+      e.cbs.forEach((f) => f())
+    }
+    e.img.src = src
+    heroImgs.set(src, e)
+  }
+  e.cbs.add(onReady)
+  return e.ok ? e.img : null
+}
+
 function applyGL(el, o) {
   const canvas = document.createElement('canvas')
   canvas.setAttribute('aria-hidden', 'true')
@@ -309,6 +327,15 @@ function applyGL(el, o) {
       g1.addColorStop(1, dark)
       sx.fillStyle = g1
       sx.fillRect(r.left, r.top, r.width, r.height)
+      // Vraie photo d'accueil (choisie dans l'admin) : dessinée en « cover » par-dessus le dégradé
+      const src = h.dataset.glassSrc
+      const im = src ? heroImage(src, request) : null
+      if (im) {
+        const s = Math.max(r.width / im.naturalWidth, r.height / im.naturalHeight)
+        const nw = r.width / s
+        const nh = r.height / s
+        sx.drawImage(im, (im.naturalWidth - nw) / 2, (im.naturalHeight - nh) / 2, nw, nh, r.left, r.top, r.width, r.height)
+      }
       const g2 = sx.createLinearGradient(0, r.bottom, 0, r.top)
       g2.addColorStop(0, 'rgba(5,3,15,0.75)')
       g2.addColorStop(0.6, 'rgba(5,3,15,0.05)')

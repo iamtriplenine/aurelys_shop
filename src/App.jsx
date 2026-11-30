@@ -193,6 +193,7 @@ export default function App() {
           className="hero"
           id="accueil"
           data-glass-hero
+          data-glass-src={hero || undefined}
           style={
             hero
               ? {
