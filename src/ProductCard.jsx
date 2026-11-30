@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { formatPrice } from './api.js'
 import { track } from './track.js'
 import './shop.css'
@@ -6,11 +6,29 @@ import './shop.css'
 export default function ProductCard({ p, onOpen }) {
   const [ci, setCi] = useState(-1)
   const colors = p.couleurs || []
-  const img =
-    (ci >= 0 && colors[ci]?.image) ||
-    (p.images || [])[0] ||
-    colors.find((c) => c.image)?.image ||
-    ''
+  // Toutes les photos du produit (celles du produit puis celles des couleurs), sans doublon
+  const slides = [...new Set([...(p.images || []), ...colors.map((c) => c.image).filter(Boolean)])]
+  const img = slides[0] || ''
+  const trackRef = useRef(null)
+  const [cur, setCur] = useState(0) // photo affichée
+  const [seen, setSeen] = useState(1) // photos déjà chargées (la courante et la suivante)
+
+  // Glissement : on repère la photo visible, et on synchronise la pastille de couleur
+  function onSlide(e) {
+    const el = e.currentTarget
+    const n = Math.max(0, Math.min(slides.length - 1, Math.round(el.scrollLeft / (el.clientWidth || 1))))
+    if (n === cur) return
+    setCur(n)
+    setSeen((s) => Math.max(s, n + 1))
+    setCi(colors.findIndex((c) => c.image === slides[n]))
+  }
+
+  function goTo(i) {
+    const el = trackRef.current
+    if (!el) return
+    setSeen((s) => Math.max(s, i + 1))
+    el.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' })
+  }
 
   // Masque animé tant que la photo n'est pas affichée
   const [ready, setReady] = useState(false)
@@ -32,8 +50,29 @@ export default function ProductCard({ p, onOpen }) {
       }}
       onKeyDown={(e) => e.key === 'Enter' && onOpen?.(p)}
     >
-      <div className={`img${ready ? '' : ' skel'}`} style={ready && img ? { backgroundImage: `url("${img}")` } : undefined}>
+      <div className={`img${ready ? '' : ' skel'}`}>
+        {ready && slides.length > 0 && (
+          <div className="slides" ref={trackRef} onScroll={onSlide}>
+            {slides.map((src, i) => (
+              <div key={src} className="slide" style={i <= seen ? { backgroundImage: `url("${src}")` } : undefined} />
+            ))}
+          </div>
+        )}
         {p.nouveau && <em className="tag">Nouveau</em>}
+        {ready && slides.length > 1 && (
+          <div className="pager" aria-hidden="true">
+            {slides.map((src, i) => (
+              <i
+                key={src}
+                className={i === cur ? 'on' : ''}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  goTo(i)
+                }}
+              />
+            ))}
+          </div>
+        )}
       </div>
       <h3>{p.nom}</h3>
       <div className="price">
@@ -53,7 +92,9 @@ export default function ProductCard({ p, onOpen }) {
               style={{ background: c.hex }}
               onClick={(e) => {
                 e.stopPropagation()
-                setCi(ci === i ? -1 : i)
+                setCi(i)
+                const k = slides.indexOf(c.image)
+                if (k >= 0) goTo(k)
               }}
             />
           ))}

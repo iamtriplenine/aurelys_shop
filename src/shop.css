@@ -645,3 +645,65 @@ label,
     scroll-margin-top: 136px;
   }
 }
+
+/* ---------- Photos d'une carte produit : on glisse de droite à gauche, avec des petits points ---------- */
+.card .img {
+  overflow: hidden;
+}
+.card .slides {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain; /* le glissement reste dans la photo, jamais dans la page */
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.card .slides::-webkit-scrollbar {
+  display: none;
+}
+.card .slide {
+  flex: 0 0 100%;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  background-size: cover;
+  background-position: center;
+}
+.card .pager {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  pointer-events: none; /* sur téléphone, un appui sur les points ouvre la fiche comme le reste de la photo */
+}
+.card .pager i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.5);
+  transition:
+    background 0.2s,
+    transform 0.2s;
+}
+.card .pager i.on {
+  background: #fff;
+  transform: scale(1.3);
+}
+/* ordinateur : les points sont cliquables */
+@media (hover: hover) and (pointer: fine) {
+  .card .pager {
+    pointer-events: auto;
+  }
+  .card .pager i {
+    width: 8px;
+    height: 8px;
+    cursor: pointer;
+  }
+}
