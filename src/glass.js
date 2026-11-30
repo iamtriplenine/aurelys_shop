@@ -242,22 +242,249 @@ void main(){
   gl_FragColor = vec4(c * a, a);
 }`
 
-// Photos d'accueil venant du serveur : chargées en mode « CORS » pour pouvoir être redessinées dans le décor du verre
-const heroImgs = new Map()
-function heroImage(src, onReady) {
-  let e = heroImgs.get(src)
+/* ---------- Décor du verre (iPhone / Safari) ----------
+   Ces navigateurs ne savent pas déformer le vrai fond de la page : on le redessine donc dans un canvas,
+   SANS rien trier : fonds, dégradés, photos, bordures, textes, boutons, icônes. Tout ce qui est derrière est réfracté. */
+const imgCache = new Map()
+function loadImg(src, onReady) {
+  let e = imgCache.get(src)
   if (!e) {
     e = { img: new Image(), ok: false, cbs: new Set() }
-    e.img.crossOrigin = 'anonymous'
+    e.img.crossOrigin = 'anonymous' // photos du serveur : lisibles dans le canvas
     e.img.onload = () => {
       e.ok = true
       e.cbs.forEach((f) => f())
     }
     e.img.src = src
-    heroImgs.set(src, e)
+    imgCache.set(src, e)
   }
   e.cbs.add(onReady)
   return e.ok ? e.img : null
+}
+
+const splitTop = (s) => {
+  const out = []
+  let d = 0
+  let cur = ''
+  for (const ch of s) {
+    if (ch === '(') d++
+    if (ch === ')') d--
+    if (ch === ',' && d === 0) {
+      out.push(cur.trim())
+      cur = ''
+    } else cur += ch
+  }
+  if (cur.trim()) out.push(cur.trim())
+  return out
+}
+const clear = (c) => !c || c === 'transparent' || c === 'rgba(0, 0, 0, 0)'
+const radiusOf = (cs, r) => {
+  const v = cs.borderTopLeftRadius || '0px'
+  return v.endsWith('%') ? (parseFloat(v) / 100) * Math.min(r.width, r.height) : parseFloat(v) || 0
+}
+function shape(ctx, r, rad) {
+  ctx.beginPath()
+  const k = Math.max(0, Math.min(rad, r.width / 2, r.height / 2))
+  if (ctx.roundRect && k > 0) ctx.roundRect(r.left, r.top, r.width, r.height, k)
+  else ctx.rect(r.left, r.top, r.width, r.height)
+}
+
+function gradientFill(ctx, layer, r) {
+  const m = /^(?:repeating-)?(linear|radial)-gradient\((.*)\)$/s.exec(layer)
+  if (!m) return
+  const parts = splitTop(m[2])
+  const isColor = (p) => /^(rgb|hsl|#|color\(|oklab|oklch|lab|lch)/i.test(p)
+  let cfg = ''
+  if (!isColor(parts[0])) cfg = parts.shift()
+  const stops = parts.map((p) => {
+    const t = /^(.+\))\s+(-?[\d.]+)(%|px)$/.exec(p)
+    return t ? { c: t[1], p: parseFloat(t[2]), u: t[3] } : { c: p, p: null }
+  })
+  if (stops.length < 2) return
+  const cx = r.left + r.width / 2
+  const cy = r.top + r.height / 2
+  let g
+  let len
+  if (m[1] === 'linear') {
+    let a = 180
+    const dir = /^to\s+(.+)$/.exec(cfg)
+    if (dir) {
+      const d = dir[1]
+      a = (d.includes('top') ? (d.includes('right') ? 45 : d.includes('left') ? 315 : 0) : d.includes('bottom') ? (d.includes('right') ? 135 : d.includes('left') ? 225 : 180) : d.includes('right') ? 90 : 270)
+    } else if (cfg) {
+      const n = parseFloat(cfg)
+      a = cfg.endsWith('turn') ? n * 360 : cfg.endsWith('rad') ? (n * 180) / Math.PI : n
+    }
+    const rad = (a * Math.PI) / 180
+    const dx = Math.sin(rad)
+    const dy = -Math.cos(rad)
+    len = Math.abs(r.width * dx) + Math.abs(r.height * dy)
+    g = ctx.createLinearGradient(cx - (dx * len) / 2, cy - (dy * len) / 2, cx + (dx * len) / 2, cy + (dy * len) / 2)
+  } else {
+    const at = /at\s+(-?[\d.]+)%\s+(-?[\d.]+)%/.exec(cfg)
+    const gx = at ? r.left + (r.width * parseFloat(at[1])) / 100 : cx
+    const gy = at ? r.top + (r.height * parseFloat(at[2])) / 100 : cy
+    len = /closest-side/.test(cfg) ? Math.min(r.width, r.height) : Math.hypot(r.width, r.height) / 2
+    g = ctx.createRadialGradient(gx, gy, 0, gx, gy, len)
+    len = len || 1
+  }
+  stops.forEach((s, i) => {
+    if (s.p === null) s.o = i === 0 ? 0 : i === stops.length - 1 ? 1 : null
+    else s.o = s.u === '%' ? s.p / 100 : s.p / (len || 1)
+  })
+  for (let i = 0; i < stops.length; i++) {
+    if (stops[i].o !== null) continue
+    let j = i
+    while (stops[j].o === null) j++
+    const a0 = stops[i - 1].o
+    const step = (stops[j].o - a0) / (j - i + 1)
+    for (let k = i; k < j; k++) stops[k].o = a0 + step * (k - i + 1)
+  }
+  let prev = 0
+  for (const s of stops) {
+    prev = Math.min(1, Math.max(prev, s.o))
+    g.addColorStop(prev, s.c)
+  }
+  ctx.fillStyle = g
+  ctx.fillRect(r.left, r.top, r.width, r.height)
+}
+
+function drawBgImage(ctx, im, r, size, pos) {
+  const iw = im.naturalWidth
+  const ih = im.naturalHeight
+  if (!iw || !ih) return
+  let w = iw
+  let h = ih
+  if (size === 'cover') {
+    const k = Math.max(r.width / iw, r.height / ih)
+    w = iw * k
+    h = ih * k
+  } else if (size === 'contain') {
+    const k = Math.min(r.width / iw, r.height / ih)
+    w = iw * k
+    h = ih * k
+  } else if (size && size !== 'auto') {
+    const [sw, sh] = size.split(/\s+/)
+    const val = (t, ref) => (t === undefined || t === 'auto' ? null : t.endsWith('%') ? (parseFloat(t) / 100) * ref : parseFloat(t))
+    const vw = val(sw, r.width)
+    const vh2 = val(sh, r.height)
+    if (vw && vh2) {
+      w = vw
+      h = vh2
+    } else if (vw) {
+      w = vw
+      h = (ih * vw) / iw
+    } else if (vh2) {
+      h = vh2
+      w = (iw * vh2) / ih
+    }
+  }
+  const [px, py] = (pos || '50% 50%').split(/\s+/)
+  const at = (t, free) => (t === undefined ? free / 2 : t.endsWith('%') ? (free * parseFloat(t)) / 100 : parseFloat(t) || 0)
+  ctx.drawImage(im, r.left + at(px, r.width - w), r.top + at(py, r.height - h), w, h)
+}
+
+function paintPage(ctx, vw, vh, skip, request, useImgs) {
+  for (const e of document.body.querySelectorAll('*')) {
+    if (skip.contains(e) || e.tagName === 'CANVAS' || (e instanceof SVGElement && e.ownerSVGElement)) continue
+    const r = e.getBoundingClientRect()
+    if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) continue
+    const cs = getComputedStyle(e)
+    if (cs.display === 'none' || cs.visibility === 'hidden') continue
+    const op = parseFloat(cs.opacity)
+    if (op === 0) continue
+    ctx.globalAlpha = Number.isFinite(op) ? op : 1
+
+    try {
+      if (e instanceof SVGSVGElement) {
+        // icône SVG : sérialisée en image (currentColor remplacé par la couleur réelle)
+        if (useImgs) {
+          const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+            new XMLSerializer()
+              .serializeToString(e)
+              .replace(/currentColor/g, cs.color)
+              .replace(/^<svg/, `<svg width="${r.width}" height="${r.height}"`),
+          )}`
+          const im = loadImg(src, request)
+          if (im) ctx.drawImage(im, r.left, r.top, r.width, r.height)
+        }
+        continue
+      }
+
+      const rad = radiusOf(cs, r)
+      if (!clear(cs.backgroundColor)) {
+        ctx.fillStyle = cs.backgroundColor
+        shape(ctx, r, rad)
+        ctx.fill()
+      }
+      const bi = cs.backgroundImage
+      if (bi && bi !== 'none') {
+        const layers = splitTop(bi)
+        const sizes = splitTop(cs.backgroundSize)
+        const poss = splitTop(cs.backgroundPosition)
+        ctx.save()
+        shape(ctx, r, rad)
+        ctx.clip()
+        for (let i = layers.length - 1; i >= 0; i--) {
+          const L = layers[i]
+          if (L.startsWith('url(')) {
+            if (!useImgs) continue
+            const src = L.slice(4, -1).trim().replace(/^["']|["']$/g, '')
+            const im = loadImg(src, request)
+            if (im) drawBgImage(ctx, im, r, sizes[i % sizes.length], poss[i % poss.length])
+          } else gradientFill(ctx, L, r)
+        }
+        ctx.restore()
+      }
+      const bw = parseFloat(cs.borderTopWidth) || 0
+      if (bw > 0 && cs.borderTopStyle !== 'none' && !clear(cs.borderTopColor) && ['Right', 'Bottom', 'Left'].every((s) => parseFloat(cs[`border${s}Width`]) === bw)) {
+        ctx.lineWidth = bw
+        ctx.strokeStyle = cs.borderTopColor
+        shape(ctx, { left: r.left + bw / 2, top: r.top + bw / 2, width: r.width - bw, height: r.height - bw }, rad - bw / 2)
+        ctx.stroke()
+      }
+
+      if (e.tagName === 'IMG' && useImgs) {
+        const im = loadImg(e.currentSrc || e.src, request)
+        if (im) {
+          ctx.save()
+          shape(ctx, r, rad)
+          ctx.clip()
+          drawBgImage(ctx, im, r, cs.objectFit === 'cover' ? 'cover' : cs.objectFit === 'contain' ? 'contain' : `${r.width}px ${r.height}px`, cs.objectPosition)
+          ctx.restore()
+        }
+      }
+
+      // Textes (mot par mot, à leur vraie position)
+      const fillC = cs.webkitTextFillColor || cs.color
+      const sw = parseFloat(cs.webkitTextStrokeWidth) || 0
+      for (const n of e.childNodes) {
+        if (n.nodeType !== 3 || !/\S/.test(n.nodeValue)) continue
+        ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
+        if ('letterSpacing' in ctx) ctx.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing
+        ctx.textBaseline = 'middle'
+        ctx.lineJoin = 'round'
+        ctx.lineWidth = sw
+        ctx.strokeStyle = cs.webkitTextStrokeColor
+        ctx.fillStyle = fillC
+        const rng = document.createRange()
+        const re = /\S+/g
+        let m
+        while ((m = re.exec(n.nodeValue))) {
+          rng.setStart(n, m.index)
+          rng.setEnd(n, m.index + m[0].length)
+          const rr = rng.getBoundingClientRect()
+          if (rr.width < 1 || rr.bottom < 0 || rr.top > vh) continue
+          const word = cs.textTransform === 'uppercase' ? m[0].toUpperCase() : cs.textTransform === 'lowercase' ? m[0].toLowerCase() : m[0]
+          if (sw > 0) ctx.strokeText(word, rr.left, rr.top + rr.height / 2, rr.width)
+          if (!clear(fillC)) ctx.fillText(word, rr.left, rr.top + rr.height / 2, rr.width)
+        }
+      }
+    } catch {
+      /* élément illisible : ignoré, le reste du décor continue */
+    }
+  }
+  ctx.globalAlpha = 1
 }
 
 function applyGL(el, o) {
@@ -313,98 +540,7 @@ function applyGL(el, o) {
     sx.fillStyle = getComputedStyle(document.body).backgroundColor || '#fff'
     sx.fillRect(0, 0, vw, vh)
 
-    const rootCs = getComputedStyle(document.documentElement)
-    const accent = rootCs.getPropertyValue('--accent').trim() || '#c9a24b'
-    const dark = rootCs.getPropertyValue('--gold-dark').trim() || '#9c7a2c'
-    document.querySelectorAll('[data-glass-hero]').forEach((h) => {
-      const r = h.getBoundingClientRect()
-      if (r.bottom < 0 || r.top > vh) return
-      const cx = r.left + r.width / 2
-      const cy = r.top + r.height / 2
-      const half = ((r.width + r.height) * 0.7071) / 2
-      const g1 = sx.createLinearGradient(cx - half * 0.7071, cy - half * 0.7071, cx + half * 0.7071, cy + half * 0.7071)
-      g1.addColorStop(0, accent)
-      g1.addColorStop(1, dark)
-      sx.fillStyle = g1
-      sx.fillRect(r.left, r.top, r.width, r.height)
-      // Vraie photo d'accueil (choisie dans l'admin) : dessinée en « cover » par-dessus le dégradé
-      const src = h.dataset.glassSrc
-      const im = src ? heroImage(src, request) : null
-      if (im) {
-        const s = Math.max(r.width / im.naturalWidth, r.height / im.naturalHeight)
-        const nw = r.width / s
-        const nh = r.height / s
-        sx.drawImage(im, (im.naturalWidth - nw) / 2, (im.naturalHeight - nh) / 2, nw, nh, r.left, r.top, r.width, r.height)
-      }
-      const g2 = sx.createLinearGradient(0, r.bottom, 0, r.top)
-      g2.addColorStop(0, 'rgba(5,3,15,0.75)')
-      g2.addColorStop(0.6, 'rgba(5,3,15,0.05)')
-      g2.addColorStop(1, 'rgba(5,3,15,0.05)')
-      sx.fillStyle = g2
-      sx.fillRect(r.left, r.top, r.width, r.height)
-    })
-
-    // Halos de couleur (footer) : dégradé radial aux couleurs du thème
-    document.querySelectorAll('[data-glass-glow]').forEach((e) => {
-      const r = e.getBoundingClientRect()
-      if (r.bottom < 0 || r.top > vh) return
-      const cx = r.left + r.width / 2
-      const cy = r.top + r.height / 2
-      const n = parseInt(accent.slice(1), 16)
-      const rgb = `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`
-      const g3 = sx.createRadialGradient(cx, cy, 0, cx, cy, r.width / 2)
-      g3.addColorStop(0, `rgba(${rgb},0.45)`)
-      g3.addColorStop(1, `rgba(${rgb},0)`)
-      sx.fillStyle = g3
-      sx.fillRect(r.left, r.top, r.width, r.height)
-    })
-
-    // Grands textes décoratifs (footer) : contour et remplissage
-    document.querySelectorAll('[data-glass-text]').forEach((e) => {
-      const r = e.getBoundingClientRect()
-      if (r.bottom < 0 || r.top > vh) return
-      const cs = getComputedStyle(e)
-      sx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
-      sx.textBaseline = 'middle'
-      sx.textAlign = 'center'
-      sx.lineJoin = 'round'
-      const x = r.left + r.width / 2
-      const y = r.top + r.height / 2
-      const sw = parseFloat(cs.webkitTextStrokeWidth) || 0
-      if (sw > 0) {
-        sx.lineWidth = sw
-        sx.strokeStyle = cs.webkitTextStrokeColor
-        sx.strokeText(e.textContent, x, y)
-      }
-      if (cs.color !== 'rgba(0, 0, 0, 0)') {
-        sx.fillStyle = cs.color
-        sx.fillText(e.textContent, x, y)
-      }
-    })
-
-    if (!useImgs) return
-    for (const img of document.images) {
-      const r = img.getBoundingClientRect()
-      if (!img.complete || !img.naturalWidth || r.width < 2 || r.bottom < 0 || r.top > vh) continue
-      let sxp = 0
-      let syp = 0
-      let sw = img.naturalWidth
-      let sh2 = img.naturalHeight
-      if (getComputedStyle(img).objectFit === 'cover') {
-        const s = Math.max(r.width / sw, r.height / sh2)
-        const nw = r.width / s
-        const nh = r.height / s
-        sxp = (sw - nw) / 2
-        syp = (sh2 - nh) / 2
-        sw = nw
-        sh2 = nh
-      }
-      try {
-        sx.drawImage(img, sxp, syp, sw, sh2, r.left, r.top, r.width, r.height)
-      } catch {
-        /* image illisible : ignorée */
-      }
-    }
+    paintPage(sx, vw, vh, el, request, useImgs)
   }
 
   let dirty = true
