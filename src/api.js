@@ -81,7 +81,7 @@ async function request(path, { method = 'GET', body, admin = false, timeout = 30
 export function getCachedShop() {
   try {
     const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null')
-    if (c && Array.isArray(c.products)) return { products: c.products, hero: c.hero || '', source: 'cache' }
+    if (c && Array.isArray(c.products)) return { products: c.products, hero: c.hero || '', socials: c.socials || {}, source: 'cache' }
   } catch {
     /* ignore */
   }
@@ -96,6 +96,7 @@ export async function getProducts() {
       const shop = {
         products: Array.isArray(data.products) ? data.products.map(normalize) : [],
         hero: data.hero ? abs(data.hero) : '',
+        socials: data.socials && typeof data.socials === 'object' ? data.socials : {},
       }
       try {
         localStorage.setItem(CACHE_KEY, JSON.stringify(shop))
@@ -107,7 +108,7 @@ export async function getProducts() {
       /* on réessaie une fois (le serveur gratuit peut mettre du temps à se réveiller) */
     }
   }
-  return { products: [], hero: '', source: 'erreur' }
+  return { products: [], hero: '', socials: {}, source: 'erreur' }
 }
 
 /* ---------- Panel admin (écrit sur le serveur) ---------- */
@@ -156,6 +157,12 @@ export async function deleteProduct(id) {
 export async function setHero(dataUrl) {
   const image = dataUrl ? await uploadImage(dataUrl) : null
   await request('/api/aurelys/admin/hero', { method: 'PUT', body: { image }, admin: true })
+}
+
+// Liens des réseaux sociaux (footer) : le serveur nettoie et renvoie les liens enregistrés
+export async function saveSocials(links) {
+  const r = await request('/api/aurelys/admin/socials', { method: 'PUT', body: { links }, admin: true })
+  return r.socials || {}
 }
 
 /* ---------- Statistiques (routes propres au site : /api/aurelys/...) ---------- */

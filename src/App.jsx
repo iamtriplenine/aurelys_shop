@@ -21,7 +21,7 @@ const norm = (t) =>
 
 export default function App() {
   const { mode, accent, setAccent, toggleMode } = useTheme()
-  const [shop, setShop] = useState(() => getCachedShop() || { products: [], hero: '', source: 'chargement' })
+  const [shop, setShop] = useState(() => getCachedShop() || { products: [], hero: '', socials: {}, source: 'chargement' })
   const [query, setQuery] = useState('')
   const [adminOpen, setAdminOpen] = useState(false)
   const [selected, setSelected] = useState(null) // robe ouverte en grand
@@ -72,6 +72,7 @@ export default function App() {
       <AdminPanel
         products={all}
         hero={hero}
+        socials={shop.socials}
         onChanged={load}
         onClose={() => {
           setAdminOpen(false)
@@ -163,7 +164,7 @@ export default function App() {
 
       </main>
 
-      <Footer />
+      <Footer socials={shop.socials} />
 
       {selected && (
         <ProductModal

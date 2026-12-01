@@ -1,4 +1,5 @@
 import { SITE } from './site.js'
+import { NETWORKS } from './socials.js'
 import './footer.css'
 
 const ICONS = {
@@ -37,6 +38,12 @@ const ICONS = {
     </>
   ),
   facebook: <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />,
+  youtube: (
+    <>
+      <rect x="2" y="5" width="20" height="14" rx="4.5" />
+      <path d="m10 9 5 3-5 3z" />
+    </>
+  ),
   telegram: (
     <>
       <path d="M22 2 11 13" />
@@ -57,7 +64,7 @@ function Icon({ name }) {
 const YEAR = new Date().getFullYear()
 const digits = (s) => String(s || '').replace(/\D/g, '')
 
-export default function Footer() {
+export default function Footer({ socials: remote = {} }) {
   const contacts = [
     SITE.phone && { icon: 'phone', label: SITE.phone, href: `tel:+${digits(SITE.phone)}` },
     SITE.whatsapp && { icon: 'whatsapp', label: SITE.whatsapp, href: `https://wa.me/${digits(SITE.whatsapp)}` },
@@ -65,13 +72,9 @@ export default function Footer() {
     SITE.address && { icon: 'pin', label: SITE.address },
   ].filter(Boolean)
 
-  const socials = [
-    SITE.whatsapp && { id: 'whatsapp', label: 'WhatsApp', href: `https://wa.me/${digits(SITE.whatsapp)}` },
-    SITE.socials.instagram && { id: 'instagram', label: 'Instagram', href: SITE.socials.instagram },
-    SITE.socials.tiktok && { id: 'tiktok', label: 'TikTok', href: SITE.socials.tiktok },
-    SITE.socials.facebook && { id: 'facebook', label: 'Facebook', href: SITE.socials.facebook },
-    SITE.socials.telegram && { id: 'telegram', label: 'Telegram', href: SITE.socials.telegram },
-  ].filter(Boolean)
+  // Liens réglés depuis l'admin (serveur) ; à défaut, ceux de site.js. WhatsApp passe en premier.
+  const links = { whatsapp: SITE.whatsapp ? `https://wa.me/${digits(SITE.whatsapp)}` : '', ...SITE.socials, ...remote }
+  const socials = NETWORKS.filter((n) => /^https?:\/\//i.test(links[n.id] || '')).map((n) => ({ id: n.id, label: n.label, href: links[n.id] }))
 
   return (
     <footer className="site-footer" id="contact">

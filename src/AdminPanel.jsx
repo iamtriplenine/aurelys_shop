@@ -2,7 +2,8 @@ import { useState } from 'react'
 import Glass from './Glass.jsx'
 import { FEATURES } from './site.js'
 import { compressImage } from './store.js'
-import { formatPrice, saveProduct, deleteProduct, setHero } from './api.js'
+import { formatPrice, saveProduct, deleteProduct, setHero, saveSocials } from './api.js'
+import { NETWORKS } from './socials.js'
 import Stats from './Stats.jsx'
 import './glass.css'
 import './admin.css'
@@ -40,11 +41,21 @@ const emptyDraft = () => ({
   images: [],
 })
 
-export default function AdminPanel({ products, hero, onChanged, onClose }) {
+// Lien enregistré -> ce qu'on montre dans le champ (WhatsApp : le numéro)
+const BLANK_LINKS = Object.fromEntries(NETWORKS.map((n) => [n.id, '']))
+const showLinks = (s) => {
+  const out = { ...BLANK_LINKS, ...s }
+  const m = /wa\.me\/(\d+)/.exec(out.whatsapp || '')
+  if (m) out.whatsapp = `+${m[1]}`
+  return out
+}
+
+export default function AdminPanel({ products, hero, socials, onChanged, onClose }) {
   const [tab, setTab] = useState(FEATURES.stats ? 'stats' : 'produits')
   const [draft, setDraft] = useState(null) // null = liste ; objet = formulaire
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
+  const [links, setLinks] = useState(() => showLinks(socials))
   const [customSize, setCustomSize] = useState('')
   const [customColor, setCustomColor] = useState({ nom: '', hex: '#c9a24b' })
 
@@ -53,6 +64,20 @@ export default function AdminPanel({ products, hero, onChanged, onClose }) {
     setTimeout(() => setMsg(''), 4500)
   }
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }))
+
+  /* ---------- Réseaux sociaux ---------- */
+  async function saveLinks() {
+    setBusy(true)
+    try {
+      const saved = await saveSocials(links)
+      setLinks(showLinks(saved))
+      await onChanged()
+      flash('Liens enregistrés sur le serveur ✓')
+    } catch (err) {
+      flash(err?.message || 'Échec de l’enregistrement, réessayez.')
+    }
+    setBusy(false)
+  }
 
   /* ---------- Accueil ---------- */
   async function pickHero(e) {
@@ -167,6 +192,7 @@ export default function AdminPanel({ products, hero, onChanged, onClose }) {
               ...(FEATURES.stats ? [['stats', 'Statistiques']] : []),
               ['produits', 'Produits'],
               ['accueil', 'Accueil'],
+              ['reseaux', 'Réseaux'],
             ].map(([id, label]) => (
               <Glass as="button"
                 key={id}
@@ -211,6 +237,32 @@ export default function AdminPanel({ products, hero, onChanged, onClose }) {
                   </Glass>
                 )}
               </div>
+            </div>
+          )}
+
+          {/* ===== RÉSEAUX SOCIAUX ===== */}
+          {tab === 'reseaux' && (
+            <div className="adm-stack">
+              <p className="adm-hint">
+                Ces liens apparaissent en bas du site sous forme d’icônes. Laissez un champ vide pour masquer l’icône. WhatsApp : tapez juste le numéro avec l’indicatif. Les autres : collez le lien du profil ou tapez @pseudo.
+              </p>
+              {NETWORKS.map((n) => (
+                <label className="adm-field" key={n.id}>
+                  <span>{n.label}</span>
+                  <input
+                    type={n.id === 'whatsapp' ? 'tel' : 'text'}
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck="false"
+                    value={links[n.id] || ''}
+                    placeholder={n.placeholder}
+                    onChange={(e) => setLinks((l) => ({ ...l, [n.id]: e.target.value }))}
+                  />
+                </label>
+              ))}
+              <Glass as="button" type="button" className="adm-btn primary" disabled={busy} onClick={saveLinks}>
+                {busy ? 'Enregistrement…' : 'Enregistrer les liens'}
+              </Glass>
             </div>
           )}
 
