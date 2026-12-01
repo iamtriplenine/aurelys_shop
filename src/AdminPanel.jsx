@@ -4,6 +4,8 @@ import { FEATURES } from './site.js'
 import { compressImage } from './store.js'
 import { formatPrice, saveProduct, deleteProduct, setHero, saveSocials } from './api.js'
 import { NETWORKS } from './socials.js'
+import AdminOrders from './AdminOrders.jsx'
+import AdminPay from './AdminPay.jsx'
 import Stats from './Stats.jsx'
 import './glass.css'
 import './admin.css'
@@ -50,7 +52,7 @@ const showLinks = (s) => {
   return out
 }
 
-export default function AdminPanel({ products, hero, socials, onChanged, onClose }) {
+export default function AdminPanel({ products, hero, socials, wave, onChanged, onClose }) {
   const [tab, setTab] = useState(FEATURES.stats ? 'stats' : 'produits')
   const [draft, setDraft] = useState(null) // null = liste ; objet = formulaire
   const [msg, setMsg] = useState('')
@@ -191,8 +193,10 @@ export default function AdminPanel({ products, hero, socials, onChanged, onClose
             {[
               ...(FEATURES.stats ? [['stats', 'Statistiques']] : []),
               ['produits', 'Produits'],
+              ['commandes', 'Commandes'],
               ['accueil', 'Accueil'],
               ['reseaux', 'Réseaux'],
+              ['paiement', 'Paiement'],
             ].map(([id, label]) => (
               <Glass as="button"
                 key={id}
@@ -239,6 +243,10 @@ export default function AdminPanel({ products, hero, socials, onChanged, onClose
               </div>
             </div>
           )}
+
+          {/* ===== COMMANDES ET PAIEMENT ===== */}
+          {tab === 'commandes' && <AdminOrders flash={flash} />}
+          {tab === 'paiement' && <AdminPay wave={wave} onChanged={onChanged} flash={flash} />}
 
           {/* ===== RÉSEAUX SOCIAUX ===== */}
           {tab === 'reseaux' && (

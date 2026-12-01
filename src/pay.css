@@ -1,0 +1,207 @@
+/* ---------- Paiement Wave, commandes (panier) ---------- */
+.pay-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pay-back {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: transparent;
+  font-size: 18px;
+}
+.ct-list.pay {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pay input:not([type='file']) {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px; /* évite le zoom sur iPhone */
+  outline: 0;
+}
+.pay input:focus {
+  border-color: var(--gold);
+}
+.pay-sum {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.pay-sum b {
+  font-size: 20px;
+  color: var(--gold);
+}
+.pay-step {
+  margin: 10px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.pay-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+.pay-hint.center {
+  text-align: center;
+  font-size: 14px;
+}
+.pay-file {
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  border: 1px dashed var(--border);
+  border-radius: 14px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.pay-proof {
+  width: 100%;
+  max-height: 220px;
+  object-fit: contain;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.pay-ok {
+  margin: 20px 0 0;
+  text-align: center;
+  font-size: 54px;
+  color: var(--gold);
+}
+.pay-big {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-title);
+  font-size: 24px;
+}
+.pay-link {
+  margin-top: 14px;
+  padding: 10px;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+/* mes commandes (cliente) */
+.mine {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  font-size: 13px;
+}
+.mine-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.mine-date {
+  color: var(--text-soft);
+  font-size: 12px;
+}
+.mine ul,
+.ord-body ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.mine-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.mine-foot a {
+  text-decoration: underline;
+  color: var(--gold);
+}
+
+/* statut */
+.ord-st {
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 11px;
+  font-style: normal;
+  white-space: nowrap;
+}
+.ord-st.confirmee,
+.ord-st.livree {
+  border-color: #2e9b5f;
+  color: #2e9b5f;
+}
+.ord-st.annulee {
+  border-color: #d62839;
+  color: #d62839;
+}
+
+/* admin : commandes */
+.adm .adm-tabs {
+  flex-wrap: wrap;
+}
+.ord {
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+}
+.ord summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 14px;
+  cursor: pointer;
+  list-style: none;
+}
+.ord summary::-webkit-details-marker {
+  display: none;
+}
+.ord-id {
+  font-weight: 700;
+  color: var(--gold);
+}
+.ord-who {
+  flex: 1;
+  min-width: 120px;
+  display: flex;
+  flex-direction: column;
+}
+.ord-who small {
+  opacity: 0.7;
+}
+.ord-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 14px 14px;
+  font-size: 14px;
+}
+.ord-body p {
+  margin: 0;
+}
+.ord-body a {
+  text-decoration: underline;
+}
+.ord-proof {
+  width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+}

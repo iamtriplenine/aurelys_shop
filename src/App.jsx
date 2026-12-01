@@ -21,7 +21,7 @@ const norm = (t) =>
 
 export default function App() {
   const { mode, accent, setAccent, toggleMode } = useTheme()
-  const [shop, setShop] = useState(() => getCachedShop() || { products: [], hero: '', socials: {}, source: 'chargement' })
+  const [shop, setShop] = useState(() => getCachedShop() || { products: [], hero: '', socials: {}, wave: '', source: 'chargement' })
   const [query, setQuery] = useState('')
   const [adminOpen, setAdminOpen] = useState(false)
   const [selected, setSelected] = useState(null) // robe ouverte en grand
@@ -73,6 +73,7 @@ export default function App() {
         products={all}
         hero={hero}
         socials={shop.socials}
+        wave={shop.wave}
         onChanged={load}
         onClose={() => {
           setAdminOpen(false)
@@ -192,7 +193,7 @@ export default function App() {
           }}
         />
       )}
-      {cartOpen && <Cart cart={cart} setCart={setCart} products={all} onClose={() => setCartOpen(false)} />}
+      {cartOpen && <Cart cart={cart} setCart={setCart} products={all} wave={shop.wave} onClose={() => setCartOpen(false)} />}
     </>
   )
 }

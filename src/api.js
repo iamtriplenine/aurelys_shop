@@ -81,7 +81,7 @@ async function request(path, { method = 'GET', body, admin = false, timeout = 30
 export function getCachedShop() {
   try {
     const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null')
-    if (c && Array.isArray(c.products)) return { products: c.products, hero: c.hero || '', socials: c.socials || {}, source: 'cache' }
+    if (c && Array.isArray(c.products)) return { products: c.products, hero: c.hero || '', socials: c.socials || {}, wave: c.wave || '', source: 'cache' }
   } catch {
     /* ignore */
   }
@@ -97,6 +97,7 @@ export async function getProducts() {
         products: Array.isArray(data.products) ? data.products.map(normalize) : [],
         hero: data.hero ? abs(data.hero) : '',
         socials: data.socials && typeof data.socials === 'object' ? data.socials : {},
+        wave: typeof data.wave === 'string' ? data.wave : '',
       }
       try {
         localStorage.setItem(CACHE_KEY, JSON.stringify(shop))
@@ -108,7 +109,7 @@ export async function getProducts() {
       /* on réessaie une fois (le serveur gratuit peut mettre du temps à se réveiller) */
     }
   }
-  return { products: [], hero: '', socials: {}, source: 'erreur' }
+  return { products: [], hero: '', socials: {}, wave: '', source: 'erreur' }
 }
 
 /* ---------- Panel admin (écrit sur le serveur) ---------- */
@@ -163,6 +164,78 @@ export async function setHero(dataUrl) {
 export async function saveSocials(links) {
   const r = await request('/api/aurelys/admin/socials', { method: 'PUT', body: { links }, admin: true })
   return r.socials || {}
+}
+
+/* ---------- Paiement Wave et commandes ---------- */
+
+// Lien Wave Business du serveur, avec le montant (?amount=) remplacé par le total de la commande
+export function waveUrl(link, amount) {
+  try {
+    const u = new URL(link)
+    u.searchParams.set('amount', String(Math.round(amount)))
+    return u.toString()
+  } catch {
+    return ''
+  }
+}
+
+export async function saveWave(link) {
+  const r = await request('/api/aurelys/admin/wave', { method: 'PUT', body: { link }, admin: true })
+  return r.wave || ''
+}
+
+// Commandes de cette cliente : id + code secret gardés sur son appareil (pas de compte)
+const ORDERS_KEY = 'aurelys-orders'
+export function myOrderRefs() {
+  try {
+    const l = JSON.parse(localStorage.getItem(ORDERS_KEY) || '[]')
+    return Array.isArray(l) ? l : []
+  } catch {
+    return []
+  }
+}
+function rememberOrder(o) {
+  try {
+    localStorage.setItem(ORDERS_KEY, JSON.stringify([{ id: o.id, token: o.token }, ...myOrderRefs()].slice(0, 20)))
+  } catch {
+    /* stockage indisponible */
+  }
+}
+
+export async function createOrder(payload) {
+  const r = await request('/api/aurelys/orders', { method: 'POST', body: payload, timeout: 60000 })
+  rememberOrder(r.order)
+  return r.order
+}
+
+export async function lookupMyOrders() {
+  const refs = myOrderRefs()
+  if (!refs.length) return []
+  const r = await request('/api/aurelys/orders/lookup', { method: 'POST', body: { orders: refs } })
+  return r.orders || []
+}
+
+// Capture de paiement de la cliente (lisible avec le code secret de sa commande)
+export const myProofUrl = (id) => {
+  const ref = myOrderRefs().find((o) => o.id === id)
+  return ref && BASE ? `${BASE}/api/aurelys/orders/${id}/proof?token=${ref.token}` : ''
+}
+
+export async function adminOrders() {
+  const r = await request('/api/aurelys/admin/orders', { admin: true })
+  return r.orders || []
+}
+
+export async function setOrderStatus(id, status) {
+  const r = await request(`/api/aurelys/admin/orders/${id}`, { method: 'PUT', body: { status }, admin: true })
+  return r.order
+}
+
+// Capture vue par la propriétaire (le code admin part dans l'en-tête, donc on charge l'image en « blob »)
+export async function adminProofUrl(id) {
+  const res = await fetch(`${BASE}/api/aurelys/admin/orders/${id}/proof`, { headers: { 'x-admin-code': getAdminCode() } })
+  if (!res.ok) throw new Error('Capture introuvable.')
+  return URL.createObjectURL(await res.blob())
 }
 
 /* ---------- Statistiques (routes propres au site : /api/aurelys/...) ---------- */
