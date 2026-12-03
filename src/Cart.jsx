@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import Glass from './Glass.jsx'
 import { createOrder, formatPrice, lookupMyOrders, myOrderRefs, myProofUrl, waveUrl } from './api.js'
-import { cartTotal, itemKey, orderText, orderUrl } from './cart.js'
+import { cartTotal, itemKey, orderText } from './cart.js'
+import { SITE } from './site.js'
 import { compressImage } from './store.js'
 import { track } from './track.js'
 import './shop.css'
@@ -25,7 +26,14 @@ function loadClient() {
   }
 }
 
-export default function Cart({ cart, setCart, products, wave, onClose }) {
+// Numéro WhatsApp de la boutique : celui réglé dans l'admin (onglet Réseaux, le même que dans le footer), sinon celui de site.js
+function shopWhatsapp(socials) {
+  const link = socials?.whatsapp || ''
+  const m = /wa\.me\/(\d+)/.exec(link) || /[?&]phone=(\d+)/.exec(link)
+  return m ? m[1] : String(SITE.whatsapp || '').replace(/\D/g, '')
+}
+
+export default function Cart({ cart, setCart, products, wave, socials, onClose }) {
   const [step, setStep] = useState('panier') // panier | paiement | merci | commandes
   const [msg, setMsg] = useState('')
   const [form, setForm] = useState(loadClient)
@@ -70,12 +78,12 @@ export default function Cart({ cart, setCart, products, wave, onClose }) {
     setCart(cart.map((x) => (itemKey(x) === k ? { ...x, qty: Math.max(1, Math.min(10, x.qty + d)) } : x)))
   const remove = (k) => setCart(cart.filter((x) => itemKey(x) !== k))
 
-  // Sans lien Wave enregistré : l'ancienne commande par WhatsApp
+  // Commande principale : ouvre WhatsApp chez la propriétaire avec le message déjà écrit (articles, prix, total)
   function orderWhatsapp() {
-    const url = orderUrl(orderText(cart))
-    if (!url) return setMsg('La commande en ligne sera bientôt disponible.')
-    track('order_click', { cart: cart.length })
-    window.open(url, '_blank', 'noopener')
+    const num = shopWhatsapp(socials)
+    if (!num) return setMsg('La commande par WhatsApp sera bientôt disponible.')
+    track('order_click', { cart: cart.length, total })
+    window.open(`https://wa.me/${num}?text=${encodeURIComponent(orderText(cart))}`, '_blank', 'noopener')
   }
 
   function openWave() {
@@ -197,9 +205,15 @@ export default function Cart({ cart, setCart, products, wave, onClose }) {
                   <b>{formatPrice(total)}</b>
                 </div>
                 {msg && <p className="pm-msg">{msg}</p>}
-                <Glass as="button" type="button" className="sh-btn primary" onClick={wave ? () => go('paiement') : orderWhatsapp}>
-                  Commander
+                <Glass as="button" type="button" className="sh-btn primary" onClick={orderWhatsapp}>
+                  Commander sur WhatsApp
                 </Glass>
+                <p className="pay-hint center">Votre commande est déjà écrite : il ne reste qu’à appuyer sur « Envoyer » dans WhatsApp.</p>
+                {wave && (
+                  <Glass as="button" type="button" className="sh-btn" onClick={() => go('paiement')}>
+                    Payer avec Wave
+                  </Glass>
+                )}
                 <Glass as="button" type="button" className="sh-btn" onClick={onClose}>
                   Continuer mes achats
                 </Glass>

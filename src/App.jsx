@@ -193,7 +193,7 @@ export default function App() {
           }}
         />
       )}
-      {cartOpen && <Cart cart={cart} setCart={setCart} products={all} wave={shop.wave} onClose={() => setCartOpen(false)} />}
+      {cartOpen && <Cart cart={cart} setCart={setCart} products={all} wave={shop.wave} socials={shop.socials} onClose={() => setCartOpen(false)} />}
     </>
   )
 }
